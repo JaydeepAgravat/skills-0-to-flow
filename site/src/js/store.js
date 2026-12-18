@@ -14,6 +14,7 @@ const blank = () => ({
   refresh: [],     // slugs that slipped at review
   signature: {},   // areaId: slug
   lastBackup: null,
+  tourDone: false,
   created: new Date().toISOString(),
 });
 

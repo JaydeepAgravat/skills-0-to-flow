@@ -2,7 +2,7 @@
 const VERSION = '__VERSION__';
 const CACHE = 's0f-' + VERSION;
 const SHELL = ['./', 'index.html', 'styles.css', 'content.json', 'manifest.webmanifest', 'icon.svg', 'icon-192.png',
-  'js/app.js', 'js/schedule.js', 'js/store.js', 'js/today.js', 'js/pages.js', 'js/util.js'];
+  'js/app.js', 'js/schedule.js', 'js/store.js', 'js/today.js', 'js/pages.js', 'js/util.js', 'js/tour.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

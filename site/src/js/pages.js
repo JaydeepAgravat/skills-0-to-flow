@@ -313,6 +313,7 @@ export function renderSettings(C, today) {
     <input id="reset-confirm" placeholder="RESET" autocomplete="off">
     <button class="btn danger small" data-act="reset">Erase everything</button>
   </section>
+  <section class="panel"><h3>How to use it</h3><p class="muted">A 2-minute walk through every screen, using a sample day.</p><button class="btn small" data-tour>Take the tour</button></section>
   <section class="panel"><h3>About</h3><p class="muted small">Skills 0 to Flow · ${Object.keys(C.skills).length} skills · built ${fmtDate(C.version.slice(0, 10))}. For learning and planning, not medical, financial or therapy advice.</p></section>`;
 }
 

@@ -2,6 +2,7 @@ import * as S from './schedule.js';
 import * as store from './store.js';
 import { renderToday, bindCards } from './today.js';
 import * as P from './pages.js';
+import { startTour, maybeAutoTour } from './tour.js';
 
 let C = null;
 const main = document.getElementById('main');
@@ -22,6 +23,15 @@ function render(keepScroll = false) {
 
   switch (name) {
     case 'today': {
+      if (a && a.startsWith('tour')) {
+        // sample day for the guided tour: nothing here is saved
+        const start = S.addDays(S.snapToMonday(today), -14);
+        const offset = { tour: 16, 'tour-day1': 0, 'tour-sunday': 20, 'tour-last': 51, 'tour-review': 170 }[a] ?? 16;
+        const date = S.addDays(start, offset);
+        view.innerHTML = renderToday(C, date, date, start);
+        view.classList.add('demo');
+        break;
+      }
       const date = /^\d{4}-\d{2}-\d{2}$/.test(a || '') ? a : today;
       view.innerHTML = renderToday(C, date, today);
       bindCards(view, C, date);
@@ -76,6 +86,10 @@ async function boot() {
     if (document.visibilityState === 'visible' && S.todayIso() !== last) { last = S.todayIso(); render(false); }
   });
   render(false);
+  window.startTour = () => startTour(C);
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-tour]')) { e.preventDefault(); startTour(C); } });
+  maybeAutoTour(C);
+  store.onChange(() => maybeAutoTour(C));
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 

@@ -77,8 +77,8 @@ export function cardHtml(C, slug, pos, date, opts = {}) {
 }
 
 // ---------- Today screen ----------
-export function renderToday(C, date, today) {
-  const st = store.get().settings;
+export function renderToday(C, date, today, demoStart = null) {
+  const st = demoStart ? { startDate: demoStart, paused: null } : store.get().settings;
   if (!st.startDate) return onboarding(C, today);
   if (st.paused) return `
     <section class="hero"><h2>Paused</h2>
@@ -226,6 +226,7 @@ function onboarding(C, today) {
     <label class="field">When do you start?<input type="date" id="start-date" value="${def}"></label>
     <p class="muted small">Your start moves to the Monday of that week, so every week ends with a Sunday check-in.</p>
     <button class="btn" data-act="start">Plant the seed</button>
+    <p><a href="#" data-tour class="small">Or take the 2-minute tour first</a></p>
     <p class="muted small">Your progress stays only in this browser. Export a backup from Settings now and then.</p>
   </section>`;
 }

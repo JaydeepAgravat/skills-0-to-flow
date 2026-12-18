@@ -1,6 +1,6 @@
 import * as S from './schedule.js';
 import * as store from './store.js';
-import { esc, fmtDate, DAY_NAMES, STAGE_ICON, scoreInput, STATUS_LABEL } from './util.js';
+import { esc, fmtDate, DAY_NAMES, STAGE_ICON, scoreInput, STATUS_LABEL, ICON, ring } from './util.js';
 
 // ---------- one practice card ----------
 export function cardHtml(C, slug, pos, date, opts = {}) {
@@ -47,32 +47,32 @@ export function cardHtml(C, slug, pos, date, opts = {}) {
     <label class="checkin"><input type="checkbox" data-act="checkin" data-slug="${slug}" ${d.checkin[slug] ? 'checked' : ''}>
       <span><b>Sunday check:</b> ${card.check}</span></label>` : '';
 
+  const now = pi >= 0 ? card.phases[pi] : null;
   return `
   <article class="card zone-${sk.zone}${done ? ' is-done' : ''}" id="card-${slug}">
-    <header>
-      <div>
-        <div class="eyebrow">${esc(area.name)} · ${sk.tier}${opts.carry ? ' · carried over' : ''}</div>
-        <h3><a href="#/skill/${slug}">${esc(sk.name)}</a></h3>
-      </div>
-      ${done ? `<span class="badge done">${done === 'mini' ? '2-min ✓' : 'Done ✓'}</span>` : ''}
+    <header class="card-top">
+      <a class="card-title" href="#/skill/${slug}">
+        <span class="eyebrow"><i class="zdot"></i>${esc(area.name)} · ${sk.tier}${opts.carry ? ' · carried over' : ''}</span>
+        <h3>${esc(sk.name)}</h3>
+      </a>
+      <button class="check${done ? ' on ' + done : ''}" data-act="${done ? 'undo' : 'done'}" data-slug="${slug}" aria-label="${done ? 'Undo' : 'Mark done'}">${ICON.check}</button>
     </header>
-    <p class="cue">⏰ ${card.whenHtml}</p>
+    <p class="cue">${ICON.clock}<span>${card.whenHtml}</span></p>
+    ${now ? `<div class="thisweek"><span class="wk">This week · weeks ${now.from}–${now.to}</span>${now.html}</div>` : ''}
     <details class="steps" ${done ? '' : 'open'}>
-      <summary>Every day · 15 min</summary>
+      <summary>Steps <span class="muted">· 15 min</span></summary>
       <ol>${card.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
     </details>
-    <ul class="phases">${pi >= 0 ? `<li class="phase now"><span class="wk">Weeks ${card.phases[pi].from}–${card.phases[pi].to} · this week</span>${card.phases[pi].html}</li>` : ''}</ul>
-    <details class="allweeks"><summary>All weeks</summary><ul class="phases">${phases}</ul></details>
     ${notes}
     ${startBlock}
     ${endBlock}
     ${sunday}
-    <div class="actions">
+    <footer class="card-foot">
       ${done
-        ? `<button class="btn ghost small" data-act="undo" data-slug="${slug}">Undo</button>`
-        : `<button class="btn" data-act="done" data-slug="${slug}">Done</button>
-           <button class="btn ghost" data-act="mini" data-slug="${slug}" title="Busy day: just do step 1">2-minute version</button>`}
-    </div>
+        ? `<span class="done-label">${ICON.check} ${done === 'mini' ? '2-minute version done' : 'Done today'}</span>`
+        : `<button class="linkbtn" data-act="mini" data-slug="${slug}">Busy day? Do just step 1 (2 min)</button>`}
+      <details class="allweeks"><summary>All weeks</summary><ul class="phases">${phases}</ul></details>
+    </footer>
   </article>`;
 }
 
@@ -86,7 +86,7 @@ export function renderToday(C, date, today) {
       <button class="btn" data-act="resume">Resume today</button></section>`;
 
   const pos = S.position(st.startDate, date);
-  const nav = dayNav(date, today);
+  const nav = weekStrip(st.startDate, date, today);
 
   if (pos.state === 'before') {
     const first = C.cycles[0].skills.map((s) => `<li><a href="#/skill/${s}">${esc(C.skills[s].name)}</a> <span class="muted">· ${esc(C.areas[C.skills[s].area].name)}</span></li>`).join('');
@@ -116,11 +116,13 @@ export function renderToday(C, date, today) {
   const doneCount = list.filter((x) => store.day(date).done[x.slug]).length;
   const missed = missedTwo(st.startDate, date);
   const header = `
-    <section class="today-head">
-      <div class="eyebrow">${DAY_NAMES[pos.dow]} · ${fmtDate(date)}</div>
-      <h2>Cycle ${pos.cycle} · Week ${pos.weekInCycle} of ${pos.length}</h2>
-      <div class="stage-row"><span class="stage">${STAGE_ICON[pos.stage]} ${pos.stage}</span><span class="muted">${pos.tier} level</span>
-        <span class="progress-pill">${doneCount}/${list.length} done</span></div>
+    <section class="hero-card">
+      <div class="hero-text">
+        <div class="eyebrow">${DAY_NAMES[pos.dow]} · ${fmtDate(date)}</div>
+        <h2>Cycle ${pos.cycle} <span class="muted">·</span> Week ${pos.weekInCycle}<span class="of">/${pos.length}</span></h2>
+        <div class="stage-row"><span class="stage">${STAGE_ICON[pos.stage]} ${pos.stage}</span><span class="muted small">${pos.tier}</span></div>
+      </div>
+      ${ring(doneCount, list.length)}
       ${stageTip(pos)}
     </section>`;
 
@@ -128,13 +130,27 @@ export function renderToday(C, date, today) {
   const backup = backupNudge();
 
   const section = (slot, title, icon) => bySlot[slot].length ? `
-    <h3 class="slot-title">${icon} ${title} <span class="muted">· ${bySlot[slot].length * 15} min</span></h3>
+    <h3 class="slot-title">${icon}<span>${title}</span><span class="muted small">${bySlot[slot].length * 15} min</span></h3>
     ${bySlot[slot].map((x) => cardHtml(C, x.slug, pos, date, x.opts)).join('')}` : '';
 
-  return nav + header + banner + backup +
-    section('morning', 'Morning', '🌅') + section('evening', 'Evening', '🌙') +
+  return weekStrip(st.startDate, date, today) + header + banner + backup +
+    section('morning', 'Morning', ICON.sun) + section('evening', 'Evening', ICON.moon) +
     maintenanceStrip(C, date) +
     (doneCount === list.length ? `<div class="banner ok">🌱 All done for today. See you tomorrow.</div>` : '');
+}
+
+function weekStrip(start, date, today) {
+  const monday = S.addDays(date, -S.weekday(date));
+  const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const days = letters.map((l, i) => {
+    const iso = S.addDays(monday, i);
+    const any = Object.keys(store.day(iso).done).length > 0;
+    const cls = [iso === date ? 'sel' : '', iso === today ? 'today' : '', any ? 'has' : '', iso < start ? 'pre' : ''].join(' ');
+    return `<a href="#/today/${iso}" class="d ${cls}"><span>${l}</span><b>${+iso.slice(8)}</b><i></i></a>`;
+  }).join('');
+  return `<nav class="weekstrip">
+    <a class="wk-arrow" href="#/today/${S.addDays(monday, -7)}" aria-label="Previous week">‹</a>${days}<a class="wk-arrow" href="#/today/${S.addDays(monday, 7)}" aria-label="Next week">›</a></nav>
+    ${date !== today ? `<a class="back-today" href="#/today">Back to today</a>` : ''}`;
 }
 
 function stageTip(pos) {

@@ -1,6 +1,6 @@
 import * as S from './schedule.js';
 import * as store from './store.js';
-import { esc, fmtDate, STATUS_LABEL, SCORE_WORD, STAGE_ICON, download, toast, scoreInput } from './util.js';
+import { esc, fmtDate, STATUS_LABEL, SCORE_WORD, STAGE_ICON, download, toast, scoreInput, ICON } from './util.js';
 
 const statusClass = (slug) => 'st-' + store.statusOf(slug);
 
@@ -36,9 +36,8 @@ export function renderSkill(C, slug) {
 
   <section class="panel">
     <h3>Practice card</h3>
-    <p class="cue">⏰ ${card.whenHtml}</p>
-    <h4>Every day · 15 min</h4>
-    <ol>${card.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <p class="cue">${ICON.clock}<span>${card.whenHtml}</span></p>
+    <div class="steps"><h4>Every day · 15 min</h4><ol>${card.steps.map((s) => `<li>${s}</li>`).join('')}</ol></div>
     <ul class="phases">${card.phases.map((p) => `<li class="phase"><span class="wk">Weeks ${p.from}–${p.to}</span>${p.html}</li>`).join('')}</ul>
     <p><b>Sunday check:</b> ${card.check}</p>
     <p><b>Done when:</b> ${card.doneWhen}</p>
@@ -150,7 +149,7 @@ export function renderRoadmap(C, today) {
     html += `<div class="cycle${here ? ' here' : ''}${past ? ' past' : ''}" id="cycle-${cy.n}">
       <div class="cyc-n">${cy.n}</div>
       <div class="cyc-body"><div class="cyc-meta">${d ? `${fmtDate(d.from, { year: false })} – ${fmtDate(d.to)}` : `Weeks ${cy.startWeek}–${cy.endWeek}`}${here ? ' · <b>you are here</b>' : ''}</div>
-      <ul class="chips">${cy.skills.map((s) => `<li><a class="chip zone-${C.skills[s].zone} ${statusClass(s)}" href="#/skill/${s}">${esc(C.skills[s].name)}</a></li>`).join('')}</ul></div></div>`;
+      <ul class="chips">${cy.skills.map((s) => `<li><a class="chip zone-${C.skills[s].zone} ${statusClass(s)}" href="#/skill/${s}"><i class="zdot"></i>${esc(C.skills[s].name)}</a></li>`).join('')}</ul></div></div>`;
     if (cy.n % 3 === 0) {
       const rw = cy.endWeek + 1;
       const hereR = pos && pos.state === 'review' && pos.afterCycle === cy.n;
@@ -187,10 +186,10 @@ export function renderTracker(C, today) {
 
   // scores per cycle
   const cyRows = C.cycles.filter((c) => c.skills.some((s) => store.scoresOf(s).length)).map((c) => `
-    <tr><td>${c.n}</td>${c.skills.map((s) => {
+    <div class="score-cycle"><div class="section-label">Cycle ${c.n}</div>${c.skills.map((s) => {
       const a = store.lastScore(s, 'start'), b = store.lastScore(s, 'end');
-      return `<td><a href="#/skill/${s}">${esc(C.skills[s].name)}</a><br><span class="muted small">${a ? a.value : '–'} → ${b ? b.value : '–'}</span></td>`;
-    }).join('')}</tr>`).join('');
+      return `<a class="score-line" href="#/skill/${s}"><i class="zdot zone-${C.skills[s].zone}"></i><span>${esc(C.skills[s].name)}</span><b>${a ? a.value : '–'} <span class="muted">→</span> ${b ? b.value : '–'}</b></a>`;
+    }).join('')}</div>`).join('');
 
   const counts = { 'not-started': 0, learning: 0, maintenance: 0, signature: 0 };
   Object.keys(C.skills).forEach((s) => counts[store.statusOf(s)]++);
@@ -211,7 +210,7 @@ export function renderTracker(C, today) {
     </div>
     <p class="muted small">A missed day is fine. Two in a row is a warning, so the Today page will suggest the 2-minute version.</p>
     ${grid ? `<section class="panel"><h3>This week</h3>${grid}</section>` : ''}
-    <section class="panel"><h3>Scores by cycle</h3>${cyRows ? `<div class="table-wrap"><table class="scores"><thead><tr><th>#</th><th colspan="4">Start → end score</th></tr></thead><tbody>${cyRows}</tbody></table></div>` : '<p class="muted">Scores appear here once you start.</p>'}</section>
+    <section class="panel"><h3>Scores by cycle</h3>${cyRows || '<p class="muted">Scores appear here once you start.</p>'}</section>
     <section class="panel"><h3>🌸 Signature skills</h3>
       <p class="muted">Pick one skill per area to take all the way to Bloom: get a coach or expert feedback, practise at the edge, and give it 20–30 extra minutes a day. ${unlocked ? '' : 'The roadmap suggests choosing after the Foundation level (cycle 12), but you can pick early.'}</p>
       <div class="sig-grid">${picker}</div></section>`;
@@ -238,7 +237,7 @@ export function renderLibrary(C) {
   return `<h2>Library</h2>
     <input type="search" id="lib-search" class="search" placeholder="Search all guides and research…" autocomplete="off">
     <div id="lib-results"></div>
-    ${Object.entries(groups).map(([g, docs]) => `<h3 class="tier-title">${g}</h3><ul class="doclist">${docs.map((d) => `<li><a href="#/library/${d.id}">${esc(d.title)}</a><span class="muted small">${Math.max(1, Math.round(d.size / 6000))} min read</span></li>`).join('')}</ul>`).join('')}`;
+    ${Object.entries(groups).map(([g, docs]) => `<h3 class="section-label">${g}</h3><ul class="doclist">${docs.map((d) => `<li><a class="row" href="#/library/${d.id}"><span class="ic">${ICON.doc}</span><span class="t">${esc(d.title)}<small>${Math.max(1, Math.round(d.size / 6000))} min read</small></span>${ICON.chevron}</a></li>`).join('')}</ul>`).join('')}`;
 }
 
 export function bindLibrary(root, C) {

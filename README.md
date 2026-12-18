@@ -53,6 +53,14 @@ Step-by-step plan to grow all 144 skills: [expert roadmap](framework/expert-road
 
 Plain-language version of every skill: [skills-explained-simply.md](skills-explained-simply.md)
 
+## Website
+
+Live: https://jaydeepagravat.github.io/skills-0-to-flow/ (hidden from search engines; your progress stays in your browser only).
+
+- The site is built from the markdown in this folder. Edit a card, roadmap or report, then commit and push: GitHub rebuilds and redeploys it automatically.
+- Code lives in `site/`. To preview locally: `cd site && node build.mjs && npm run serve`, then open http://localhost:8642.
+- Back up your progress from the site's Settings page now and then.
+
 ## Science of skills
 
 How people learn skills and reach flow, and whether the 144 skills are learnable or genetic: [science of skills report](research/0-science-of-skills/science-of-skills-report.md) (6 research topics, each with its own notes in `notes/`).
